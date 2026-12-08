@@ -109,53 +109,95 @@ export function separatePlayers(players) {
   }
 }
 
-/** Draw one player: shadow, legs mid-stride, shorts, shirt, head, and a facing tick. */
-export function drawPlayer(ctx, player, isActive) {
+/**
+ * Draw one player: a little footballer seen from above at a slight tilt — a soft shadow,
+ * two boots swinging against each other as it runs, shorts, a numbered shirt, arms at its
+ * sides (thrown up when `celebrating` a goal), and a head with a hair cap, the whole figure
+ * turned to face the way it moves. Drawn in a local frame where -y is where it faces.
+ */
+export function drawPlayer(ctx, player, isActive, celebrating = false, time = 0) {
   const { x, y } = player;
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.beginPath(); ctx.ellipse(x, y + 12, 12, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-  const stride = Math.sin(player.runPhase) * 5;
-  const fx = Math.cos(player.facing);
-  const fy = Math.sin(player.facing);
-  const px = -fy;
-  const py = fx;
+  const scale = player.role === 'GK' ? 1.12 : 1;
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(x, y + 15 * scale, 16 * scale, 6 * scale, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(player.facing + Math.PI / 2);
+  ctx.scale(scale, scale);
+  const stride = Math.sin(player.runPhase) * 4.5;
+  // legs: socked shins swinging against each other, dark boots on the ends
   ctx.strokeStyle = player.kit.socks;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(x, y + 4); ctx.lineTo(x + px * 5 + fx * stride, y + 9 + Math.abs(stride) * 0.4);
-  ctx.moveTo(x, y + 4); ctx.lineTo(x - px * 5 - fx * stride, y + 9 + Math.abs(stride) * 0.4);
+  ctx.moveTo(-5, 7); ctx.lineTo(-6, 16 - stride);
+  ctx.moveTo(5, 7); ctx.lineTo(6, 16 + stride);
   ctx.stroke();
-  // shorts, then shirt, then head
+  ctx.fillStyle = '#22242a';
+  ctx.beginPath(); ctx.arc(-6, 17 - stride, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(6, 17 + stride, 3.2, 0, Math.PI * 2); ctx.fill();
+  // the shorts block, peeking out below the shirt
   ctx.fillStyle = player.kit.shorts;
-  ctx.beginPath(); ctx.arc(x, y + 3, 8.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-11, 4, 22, 12, 4); ctx.fill();
+  // arms: hanging at the sides, or thrown up when this side has just scored
+  ctx.strokeStyle = player.kit.shirt;
+  ctx.lineWidth = 5.5;
+  ctx.beginPath();
+  if (celebrating) {
+    ctx.moveTo(-11, -4); ctx.lineTo(-17, -16);
+    ctx.moveTo(11, -4); ctx.lineTo(17, -16);
+  } else {
+    ctx.moveTo(-12, -3); ctx.lineTo(-15.5, 5);
+    ctx.moveTo(12, -3); ctx.lineTo(15.5, 5);
+  }
+  ctx.stroke();
+  // hands — the keeper's are big pale gloves, easy to spot
+  const handRadius = player.role === 'GK' ? 4.4 : 2.7;
+  ctx.fillStyle = player.role === 'GK' ? '#f5f2ea' : player.kit.skin;
+  const hands = celebrating ? [[-17.5, -17], [17.5, -17]] : [[-16, 6], [16, 6]];
+  for (const [handX, handY] of hands) {
+    ctx.beginPath(); ctx.arc(handX, handY, handRadius, 0, Math.PI * 2); ctx.fill();
+  }
+  // the shirt: a broad torso with a shaded rim along its lower edge
   ctx.fillStyle = player.kit.shirt;
-  ctx.beginPath(); ctx.arc(x, y - 1, 10.6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -2, 13.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(0, -2, 12.4, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  // the number on its back
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px "Trebuchet MS", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(String(player.index + 1), 0, 7);
+  // the head: skin, with the hair cap over the back of it
   ctx.fillStyle = player.kit.skin;
-  ctx.beginPath(); ctx.arc(x + fx * 2.5, y - 2.5, 5.6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -14, 7.8, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = player.kit.hair;
-  ctx.beginPath(); ctx.arc(x + fx * 1.6, y - 4.4, 4.4, Math.PI, Math.PI * 2); ctx.fill();
-  if (isActive) drawActiveMarker(ctx, player);
+  ctx.beginPath(); ctx.arc(0, -14, 7.9, 0, Math.PI); ctx.fill();
+  ctx.restore();
+  if (isActive) drawActiveMarker(ctx, player, time);
 }
 
-/** The ring and arrow under the human's active player, so it is never lost in a crowd. */
-export function drawActiveMarker(ctx, player) {
+/** The ring and bouncing chevron over the human's active player, so it is never lost. */
+export function drawActiveMarker(ctx, player, time = 0) {
   ctx.strokeStyle = '#ffd83d';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath(); ctx.arc(player.x, player.y + 2, 16.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(player.x, player.y + 2, 26, 0, Math.PI * 2); ctx.stroke();
+  const bounce = Math.sin(time * 5) * 2.5;
   ctx.fillStyle = '#ffd83d';
   ctx.beginPath();
-  ctx.moveTo(player.x - 6, player.y - 26);
-  ctx.lineTo(player.x + 6, player.y - 26);
-  ctx.lineTo(player.x, player.y - 19);
+  ctx.moveTo(player.x - 7, player.y - 40 + bounce);
+  ctx.lineTo(player.x + 7, player.y - 40 + bounce);
+  ctx.lineTo(player.x, player.y - 32 + bounce);
   ctx.closePath(); ctx.fill();
 }
 
 /** The stamina bar over the active player, green while fresh, red when drained. */
 export function drawStaminaBar(ctx, player) {
-  const width = 36;
+  const width = 44;
   const ratio = player.stamina / PLAYER.staminaMax;
   ctx.fillStyle = 'rgba(10,14,10,0.65)';
-  ctx.fillRect(player.x - width / 2 - 1, player.y - 36, width + 2, 6);
+  ctx.fillRect(player.x - width / 2 - 1, player.y - 54, width + 2, 6);
   ctx.fillStyle = ratio > 0.3 ? '#7ed957' : '#e5534b';
-  ctx.fillRect(player.x - width / 2, player.y - 35, width * ratio, 4);
+  ctx.fillRect(player.x - width / 2, player.y - 53, width * ratio, 4);
 }

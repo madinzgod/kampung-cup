@@ -66,15 +66,15 @@ export function drawCrowd(ctx, fans, time, excitement) {
       : Math.max(0, wave) * 2.2;
     const y = fan.y - bounce;
     ctx.fillStyle = fan.skin;
-    ctx.beginPath(); ctx.arc(fan.x, y, 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(fan.x, y, 4.2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = fan.colour;
-    ctx.fillRect(fan.x - 3.6, y + 3, 7.2, 6.5);
+    ctx.fillRect(fan.x - 4.3, y + 3.6, 8.6, 7.4);
     if (excitement > 0.4) {
       ctx.strokeStyle = fan.skin;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(fan.x - 3, y + 4); ctx.lineTo(fan.x - 6, y - 3);
-      ctx.moveTo(fan.x + 3, y + 4); ctx.lineTo(fan.x + 6, y - 3);
+      ctx.moveTo(fan.x - 3.6, y + 4.8); ctx.lineTo(fan.x - 7.2, y - 3.6);
+      ctx.moveTo(fan.x + 3.6, y + 4.8); ctx.lineTo(fan.x + 7.2, y - 3.6);
       ctx.stroke();
     }
   }

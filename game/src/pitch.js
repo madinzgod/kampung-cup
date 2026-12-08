@@ -18,6 +18,30 @@ export function pitchBounds() {
   };
 }
 
+/** A tiny seeded random, so the grass texture is the same grass on every machine. */
+function seededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+/** Grass speckle — hundreds of tiny light and dark flecks — scattered once, at boot. */
+const SPECKLE = (() => {
+  const random = seededRandom(4242);
+  const flecks = [];
+  for (let i = 0; i < 750; i += 1) {
+    flecks.push({
+      x: PITCH.x + random() * PITCH.width,
+      y: PITCH.y + random() * PITCH.height,
+      size: 1 + random() * 1.8,
+      light: random() > 0.5,
+    });
+  }
+  return flecks;
+})();
+
 /** Mown stripes across the grass plus the darker apron outside the lines. */
 export function drawGrass(ctx) {
   ctx.fillStyle = PALETTE.backdrop;
@@ -29,7 +53,23 @@ export function drawGrass(ctx) {
   for (let i = 0; i < stripes; i += 1) {
     ctx.fillStyle = i % 2 === 0 ? PALETTE.grassA : PALETTE.grassB;
     ctx.fillRect(PITCH.x + i * stripeWidth, PITCH.y, stripeWidth + 1, PITCH.height);
+    // a wash over the dark stripes deepens the mown contrast
+    if (i % 2 === 1) {
+      ctx.fillStyle = 'rgba(0,46,0,0.07)';
+      ctx.fillRect(PITCH.x + i * stripeWidth, PITCH.y, stripeWidth + 1, PITCH.height);
+    }
   }
+  // the speckle: grass is not a billboard, up close
+  for (const fleck of SPECKLE) {
+    ctx.fillStyle = fleck.light ? 'rgba(255,255,230,0.05)' : 'rgba(0,40,0,0.06)';
+    ctx.fillRect(fleck.x, fleck.y, fleck.size, fleck.size);
+  }
+  // the worn patch around the centre spot, where every kickoff scuffs the turf
+  const b = pitchBounds();
+  ctx.fillStyle = 'rgba(150,124,64,0.10)';
+  ctx.beginPath(); ctx.arc(b.centreX, b.centreY, PITCH.centreRadius * 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(150,124,64,0.08)';
+  ctx.beginPath(); ctx.arc(b.centreX, b.centreY, PITCH.centreRadius * 0.72, 0, Math.PI * 2); ctx.fill();
 }
 
 /** Every white line: halfway, centre circle, both boxes, spots and corner arcs. */

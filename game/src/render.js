@@ -71,9 +71,9 @@ export function drawChargeBar(ctx, state) {
   const me = activePlayer(state);
   const width = 46;
   ctx.fillStyle = 'rgba(10,14,10,0.7)';
-  ctx.fillRect(me.x - width / 2 - 1, me.y - 48, width + 2, 8);
+  ctx.fillRect(me.x - width / 2 - 1, me.y - 66, width + 2, 8);
   ctx.fillStyle = PALETTE.charge;
-  ctx.fillRect(me.x - width / 2, me.y - 47, width * state.charge, 6);
+  ctx.fillRect(me.x - width / 2, me.y - 65, width * state.charge, 6);
 }
 
 /** The 3-2-1 over the centre circle while the teams wait for the whistle. */
@@ -137,7 +137,8 @@ export function drawFrame(ctx, state, crowd, confetti, time) {
   // players sorted by y so lower ones overlap higher ones, ball last when low
   const sorted = [...state.players].sort((a, b) => a.y - b.y);
   for (const player of sorted) {
-    drawPlayer(ctx, player, !state.demo && player === activePlayer(state));
+    const celebrating = state.phase === PHASE_GOAL && player.team === state.lastScorer;
+    drawPlayer(ctx, player, !state.demo && player === activePlayer(state), celebrating, time);
   }
   drawBall(ctx, state.ball);
   if (!state.demo && state.phase === PHASE_PLAY) {
